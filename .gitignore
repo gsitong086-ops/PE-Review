@@ -1,0 +1,25 @@
+# 临时与系统文件
+~$*
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
+*.local.json
+
+# 课件/教材抽取的中间产物（站点运行不依赖，本地保留，不公开入库）
+data/
+
+# 一次性抽取/校验/补丁脚本（本地保留，不公开入库）
+scripts/
+
+# 内部过程报告（本地保留，不作为公开交付件）
+交付报告.md
+
+# 未被站点引用的原始图片池：仅引用到的配图随版本管理
+assets/img/*
+!assets/img/ch1-*.png
+!assets/img/ch2-*.png
+!assets/img/ch3-*.png
+!assets/img/ch4-*.png
+!assets/img/ch5-*.png
+!assets/img/ch7-*.png
