@@ -11,6 +11,7 @@
   var TEXTBOOK = window.KB_TEXTBOOK || [];
   var TB_NAV = window.KB_TB_NAV || {};
   var QUIZ = window.KB_QUIZ || [];
+  var EXPERIMENTS = window.KB_EXPERIMENTS || [];
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
@@ -74,7 +75,7 @@
     });
   }
 
-  var SRC_LABEL = { "大纲": "课程大纲", "课件": "老师课件", "教材": "教材", "录音": "课堂录音", "整理": "笔记归纳", "note": "说明" };
+  var SRC_LABEL = { "大纲": "课程大纲", "课件": "老师课件", "教材": "教材", "录音": "课堂录音", "整理": "笔记归纳", "note": "说明", "实验报告": "实验报告" };
   function fmtSources(srcs) {
     if (!srcs || !srcs.length) return "";
     var parts = srcs.map(function (s) {
@@ -199,6 +200,7 @@
     TEACHERS.forEach(function (t) { INDEX.push({ type: "老师重点", id: t.id, title: t.category + "：" + (t.text || "").slice(0, 20), text: t.text || "", chapter: chapterOf(t.chapter) }); });
     TEXTBOOK.forEach(function (b) { INDEX.push({ type: "教材索引", id: b.id, title: b.title, text: b.text || "", chapter: chapterOf(b.chapter) }); });
     QUIZ.forEach(function (q) { INDEX.push({ type: "题目", id: q.id, title: q.question || "", text: [q.question || "", q.answer || "", q.topic || ""].join(" "), chapter: chapterOf(q.chapter), quiz: q }); });
+    EXPERIMENTS.forEach(function (e) { INDEX.push({ type: "实验", id: e.id, title: e.title, text: [e.title, (e.purpose || []).join(" "), (e.principle || []).join(" "), (e.conclusion || []).join(" ")].join(" "), chapter: chapterOf(e.chapter), exp: e }); });
   }
   function tokenize(q) {
     var parts = q.toLowerCase().split(/[\s,，。、；;：:？?！!（）()/]+/).filter(Boolean), grams = [];
@@ -207,7 +209,7 @@
   }
   function doSearch(kw) { nav("search"); setTimeout(function () { renderSearch(kw); }, 10); }
   function renderSearch(preQ) {
-    var typeOpts = ["all", "知识点", "教材索引", "公式", "概念", "老师重点", "题目"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
+    var typeOpts = ["all", "知识点", "教材索引", "公式", "概念", "老师重点", "题目", "实验"].map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部来源" : t) + "</option>"; }).join("");
     var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) { return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + CHAPTERS.find(function (x) { return x.id === id; }).no + "章 " + chapterOf(id)) + "</option>"; }).join("");
     content.innerHTML = '<h1>全局搜索</h1><div class="toolbar"><input id="q" placeholder="关键词 / 概念 / 公式名 / 章节" value="' + esc(preQ || "") + '"><select id="fType">' + typeOpts + '</select><select id="fChap">' + chapOpts + "</select></div><div id='srResults'></div>";
     var qInput = document.getElementById("q"), fType = document.getElementById("fType"), fChap = document.getElementById("fChap"), box = document.getElementById("srResults");
@@ -229,7 +231,7 @@
         n.onclick = function () {
           var id = n.dataset.id, type = n.dataset.type;
           if (type === "知识点") openPoint(id); else if (type === "公式") { nav("formulas"); var f = document.getElementById("f-" + id); if (f) f.scrollIntoView({ block: "center" }); }
-          else if (type === "题目") nav("quiz"); else if (type === "老师重点") nav("teacher"); else if (type === "教材索引") nav("nav"); else doSearch(id);
+          else if (type === "题目") nav("quiz"); else if (type === "老师重点") nav("teacher"); else if (type === "教材索引") nav("nav"); else if (type === "实验") nav("experiments"); else doSearch(id);
         };
       });
     }
@@ -378,6 +380,33 @@
     show();
   }
 
+  // ---------- 实验复习 ----------
+  function renderExperiments() {
+    var html = "<h1>实验复习（6 次课内实践）</h1>" +
+      '<div class="src">内容依据本人 6 份实验报告正文与教学大纲逐份核对整理；个人身份信息不入库。报告内逐行原始数据表多以图表形式留存，文本层未完整保留处已标注待核验，未补造数值；报告笔误保留原始记录并注明核验结果。</div>';
+    if (!EXPERIMENTS.length) { content.innerHTML = html + '<div class="empty">暂无实验内容。</div>'; return; }
+    EXPERIMENTS.forEach(function (e) {
+      var src = e.source ? '<div class="src">依据：<span class="src-tag src-' + esc(e.source.type || "其他") + '">' + esc(SRC_LABEL[e.source.type] || e.source.type || "其他") + "</span> " + esc(e.source.file || "") + "</div>" : "";
+      var dataRows = (e.data || []).map(function (d) { return "<tr><td><b>" + esc(d.label) + "</b></td><td>" + richText(d.value) + "</td></tr>"; }).join("");
+      var thinking = (e.thinking || []).length ? "<div class='block-label'>思考题与参考答案</div><ul>" + e.thinking.map(function (t) {
+        return "<li><b>问：</b>" + richText(t.q) + "<div class='def'>答：" + richText(t.a) + "</div></li>";
+      }).join("") + "</ul>" : "";
+      html += '<details class="chapter-card card" open><summary class="chapter-head"><span>' + esc(e.code) + " · " + esc(e.title) + '</span><span class="badge">' + esc(chapterOf(e.chapter)) + "</span></summary>" +
+        '<div class="src">理论对应：' + esc(e.theory) + " ｜ 报告文件：" + esc(e.reportFile) + "</div>" +
+        '<div class="block-label">实验目的</div><ul>' + (e.purpose || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
+        '<div class="block-label">实验原理</div><ul>' + (e.principle || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
+        '<div class="block-label">实验仪器与装置</div><ul>' + (e.instruments || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
+        '<div class="block-label">实验步骤</div><ol>' + (e.steps || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ol>" +
+        (dataRows ? '<div class="block-label">实测数据与处理</div><table><tr><th>项目</th><th>记录 / 结果</th></tr>' + dataRows + "</table>" : "") +
+        '<div class="block-label">现象与结论</div><ul>' + (e.results || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
+        '<ul>' + (e.conclusion || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
+        thinking +
+        (e.note ? '<div class="pitfall">⚠️ 核验与注意：' + richText(e.note) + "</div>" : "") +
+        src + "</details>";
+    });
+    content.innerHTML = html; renderMath(content);
+  }
+
   // ---------- 答题助手 ----------
   function renderAssistant() {
     content.innerHTML = '<h1>答题助手（本机知识库检索）</h1><div class="src">基于本机资料检索相关条目与依据；不调用外部 AI，依据不足时明确提示，不凭空编写结论。</div>' +
@@ -467,6 +496,7 @@
       case "search": renderSearch(""); break;
       case "quiz": renderQuiz(); break;
       case "locator": renderLocator(); break;
+      case "experiments": renderExperiments(); break;
       case "nav": renderNav(); break;
       case "teacher": renderTeacher(); break;
       case "formulas": renderFormulas(); break;
