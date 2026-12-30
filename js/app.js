@@ -36,7 +36,19 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function stripAns(t) { return String(t == null ? "" : t).replace(/^参考答案[（(][^）)]*[)）]\s*：?/, "").replace(/^参考答案\s*：?/, ""); }
   function escapeReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-  function richText(t) { return highlight(t, null); }
+  function richText(text) {
+    // 支持 $...$ 行内公式：分段渲染，公式段交 KaTeX，普通文本段做转义/关键词高亮
+    var parts = String(text == null ? "" : text).split(/\$([^$]+)\$/g);
+    var html = "";
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        html += '<span class="math math-inline" data-latex="' + esc(parts[i]) + '"></span>';
+      } else {
+        html += highlight(parts[i], null);
+      }
+    }
+    return html;
+  }
   function highlight(text, kw) {
     var t = esc(text);
     if (!kw) return t;
@@ -66,6 +78,7 @@
     document.body.appendChild(lb);
     lb.querySelector(".lb-close").onclick = function () { lb.classList.remove("open"); };
     lb.onclick = function (e) { if (e.target === lb) lb.classList.remove("open"); };
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") lb.classList.remove("open"); });
     return lb;
   }
   function bindLightbox(scope) {

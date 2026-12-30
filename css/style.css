@@ -100,6 +100,11 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
   #sidebar.open { left:0; }
   #menuBtn { display:inline-block; }
   #content { padding:14px; }
+  .math .katex { font-size:.95em; }
+  .math-display { overflow-x:auto; }
+}
+@media (max-width: 480px) {
+  .fig-card .fig-img-wrap { padding:8px; }
 }
 
 /* KaTeX 公式 */
@@ -180,17 +185,21 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
 .chap-btn.active .chap-count { color:#dbeafe; }
 
 /* ===== 原理图块 ===== */
-.fig-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px; margin:12px 0; }
-.fig-card { border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--panel); }
-.fig-card .fig-img-wrap { display:flex; justify-content:center; background:var(--bg); border-radius:8px; padding:8px; }
-.fig-card img { max-width:100%; height:auto; border-radius:6px; cursor:zoom-in; }
-.fig-title { font-weight:600; margin:8px 0 4px; font-size:14px; }
+.fig-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap:18px; margin:14px 0; }
+.fig-card { border:1px solid var(--border); border-radius:12px; padding:14px; margin:0; background:var(--panel); }
+.fig-card .fig-img-wrap { display:flex; justify-content:center; background:var(--bg); border-radius:10px; padding:12px; }
+.fig-card img { width:100%; max-width:100%; height:auto; border-radius:6px; cursor:zoom-in; }
+@media (max-width: 860px) {
+  .fig-grid { grid-template-columns:1fr; gap:14px; width:100%; }
+  .fig-card { padding:12px; width:100%; justify-self:stretch; }
+}
+.fig-title { font-weight:600; margin:10px 0 4px; font-size:14px; }
 .fig-caption { color:var(--text-2); font-size:13px; line-height:1.6; }
 .fig-src { color:var(--text-2); font-size:11px; margin-top:6px; }
 
 /* 图片放大灯箱 */
 #lightbox { position:fixed; inset:0; background:rgba(10,15,25,.86); display:none; align-items:center; justify-content:center; z-index:100; padding:30px; }
 #lightbox.open { display:flex; }
-#lightbox img { max-width:92%; max-height:90%; border-radius:8px; background:#fff; }
+#lightbox img { max-width:94%; max-height:86%; border-radius:8px; background:#fff; }
 #lightbox .lb-close { position:absolute; top:18px; right:22px; color:#fff; font-size:30px; cursor:pointer; background:none; border:0; }
 #lightbox .lb-cap { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); color:#e2e8f0; font-size:13px; max-width:80%; text-align:center; }
