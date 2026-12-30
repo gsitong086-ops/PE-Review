@@ -42,6 +42,7 @@ window.KB_CH5 = {
        "definition":"OTF 描述系统对不同空间频率调制度与相位的传递；其模为 MTF，相位为 PTF；MTF 综合反映分辨率与对比度传递。",
        "bullets": ["空间频率越高，系统能分辨的细节越细；MTF 下降越快，高频细节损失越大。", "动态范围、线性度、噪声、灵敏度同为成像器件性能指标。"],
        "relations": ["对比度随空间频率衰减见图 ch5-otf-mtf。"],
+       "qrefs": ["q5-17"],
        "sources":[{"type":"课件","file":"第五章 5.4；录音 41:08"}]
      }]},
     {"id":"ch5-5","title":"5.5 固体摄像器件（CCD 重点）","level":"掌握",
@@ -77,6 +78,7 @@ window.KB_CH5 = {
        "definition":"CID 为电荷注入器件；CMOS 为互补金属氧化物半导体传感器；红外焦平面由探测器阵列加读出电路组成，实现热成像。",
        "bullets": ["红外焦平面用于热像仪、红外测温等；OTF 等拓展内容可自行查阅。"],
        "relations": ["变像管见图 ch5-ir-image-tube、ch5-ir-image-process。"],
+       "qrefs": ["q5-18", "q5-19"],
        "sources":[{"type":"课件","file":"第五章 5.6；录音 41:08"}]
      }]}
   ]
