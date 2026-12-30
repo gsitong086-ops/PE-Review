@@ -14,17 +14,17 @@ body { background:var(--bg); color:var(--text); font-family: -apple-system, "Mic
 #app { display:flex; min-height:100vh; }
 
 /* sidebar */
-#sidebar { width: 210px; flex: 0 0 210px; min-width:0; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; transition: width .18s ease; }
-.brand { padding:14px 12px 8px; }
-.brand-title { font-weight:700; font-size:16px; }
+#sidebar { width: 196px; flex: 0 0 196px; min-width:0; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; transition: width .18s ease; }
+.brand { padding:12px 10px 6px; }
+.brand-title { font-weight:700; font-size:15px; }
 .brand-sub { color:var(--text-2); font-size:11px; margin-top:2px; }
-#nav { display:flex; flex-direction:column; gap:2px; padding:6px 8px; flex:1; overflow-y:auto; }
-.nav-item { text-align:left; background:none; border:0; color:var(--text); padding:8px 10px; border-radius:8px; font-size:13.5px; cursor:pointer; display:flex; align-items:center; gap:8px; }
+#nav { display:flex; flex-direction:column; gap:3px; padding:6px 7px; flex:1; overflow-y:auto; }
+.nav-item { text-align:left; background:none; border:0; color:var(--text); padding:7px 8px; border-radius:8px; font-size:13.5px; cursor:pointer; display:flex; align-items:center; gap:7px; }
 .nav-item > span:first-child { flex: 0 0 auto; }
 .nav-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .nav-item:hover { background:var(--panel-2); }
 .nav-item.active { background:var(--accent); color:#fff; }
-.sidebar-foot { padding:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+.sidebar-foot { padding:8px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6; }
 .btn-ghost { background:var(--panel-2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; cursor:pointer; font-size:13px; }
 .btn-ghost:hover { border-color:var(--accent); }
 .meta-mini { color:var(--text-2); font-size:11px; margin-top:4px; }

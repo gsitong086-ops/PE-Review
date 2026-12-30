@@ -302,32 +302,11 @@
   function openKbChapter(siteId) { kbChapter = siteId; nav("knowledge"); }
   function renderSyllabus() {
     var S = SYLLABUS || {};
-    if (!S.meta) { content.innerHTML = "<h1>课程教学大纲</h1><div class='empty'>大纲数据未加载。</div>"; return; }
-    var m = S.meta;
     var html = "<h1>课程教学大纲</h1>";
-    html += '<div class="src">本栏目以《光电子技术》课程教学大纲 PDF（编号 ' + esc(m.code) + '，2026-11-05 制修订）为唯一主要依据；标注【大纲原文】的条目直接取自大纲，标注【网站归纳】的条目为本站据大纲目标层级整理的辅助说明，不代表大纲原文。大纲是课程教学要求的独立展示，不等同于知识库。</div>';
-
-    // 课程基本信息
-    html += '<h2>① 课程基本信息</h2><div class="card"><table>' +
-      "<tr><th>课程名称</th><td>" + esc(m.name) + "</td><th>课程编号</th><td>" + esc(m.code) + "</td></tr>" +
-      "<tr><th>开课单位</th><td>" + esc(m.unit) + "</td><th>授课对象</th><td>" + esc(m.students) + "</td></tr>" +
-      "<tr><th>课程性质</th><td>" + esc(m.nature) + "</td><th>学分</th><td>" + esc(m.credits) + "</td></tr>" +
-      "<tr><th>总学时</th><td>" + esc(m.hours) + "</td><th>先修课程</th><td>" + esc(m.prerequisite) + "</td></tr>" +
-      "<tr><th>制修订</th><td colspan='3'>" + esc(m.draft) + "</td></tr>" +
-      "</table>";
-    html += "<div class='block-label'>课程简介</div><p>" + richText(m.introZh) + "</p>";
-    html += "<div class='block-label'>推荐教材</div><ul>" + m.textbook.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-    html += "<div class='block-label'>参考教材</div><ul>" + m.additional.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
-
-    // 教学目标
-    html += "<h2>② 课程目标（OBE：知识 / 能力 / 素质）</h2><div class='grid'>";
-    (S.objectives || []).forEach(function (o) {
-      html += '<div class="card"><div class="badge master">' + esc(o.kind) + "</div><h3>" + esc(o.title) + "</h3><div>" + richText(o.text) + "</div></div>";
-    });
-    html += "</div>";
+    html += '<div class="src">本栏目只保留大纲规定的「教学内容与教学要求」和「考核方式与考试要求」两部分。标注【大纲原文】的条目直接取自大纲，标注【网站归纳】的条目为本站据大纲目标层级整理的辅助说明，不代表大纲原文。</div>';
 
     // 教学内容与章节安排
-    html += "<h2>③ 教学内容、章节安排与教学要求</h2>";
+    html += "<h2>教学内容、章节安排与教学要求</h2>";
     (S.chapters || []).forEach(function (c) {
       var pts = POINTS.filter(function (p) { return p.chapterId === c.site; });
       var qs = QUIZ.filter(function (q) { return q.chapter === c.site; });
@@ -355,45 +334,15 @@
       html += "</details>";
     });
 
-    // 课内实践
-    var P = S.practice || {};
-    html += "<h2>④ 实验教学安排</h2><div class='card'>";
-    html += "<div class='block-label'>应掌握的实验技术与基本技能</div><ul>" + (P.skills || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-    html += "<div class='block-label'>开设实验项目</div><table><tr><th>序号</th><th>实验项目名称</th><th>类型</th><th>性质</th><th>学时</th><th>站点实验条目</th></tr>";
-    (P.projects || []).forEach(function (p) {
-      var exp = expById(p.mapExp);
-      html += "<tr><td>" + p.no + "</td><td>" + esc(p.name) + "</td><td>" + esc(p.type) + "</td><td>" + esc(p.nature) + "</td><td>" + p.hours + "</td><td>" + (exp ? '<button class="rel-chip" data-exp="' + esc(exp.id) + '">' + esc(exp.title) + "</button>" : "—") + "</td></tr>";
-    });
-    html += "</table>";
-    html += "<div class='src'>" + esc(P.equipment || "") + "</div>";
-    html += "<div class='block-label'>各实验教学内容与目标</div>";
-    (P.projects || []).forEach(function (p) {
-      html += '<details class="chapter-card"><summary>' + p.no + " · " + esc(p.name) + "</summary>";
-      html += "<div class='block-label'>教学内容</div><ul>" + p.content.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-      html += "<div class='block-label'>学习目标</div><ul>" + p.objective.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
-    });
-    html += "<div class='block-label'>实验考核内容</div><ul>" + (P.assessment || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-    html += '<div class="src-note">' + esc(P.scoreNote || "") + "</div></div>";
-
-    // 教学进度
-    html += "<h2>⑤ 教学进度表</h2><div class='card'><table><tr><th>周次</th><th>学时</th><th>主要教学内容</th><th>实验实践</th><th>思政融入点</th></tr>";
-    (S.weekly || []).forEach(function (w) {
-      html += "<tr><td>" + w.week + "</td><td>" + w.hours + "</td><td>" + esc(w.content) + "</td><td>" + esc(w.practice || "") + "</td><td>" + esc(w.ideology || "") + "</td></tr>";
-    });
-    html += "</table><div class='src-note'>" + esc(S.weeklyNote || "") + "</div></div>";
-
-    // 考核方式
+    // 考核方式与考试要求
     var G = S.grading || {};
-    html += "<h2>⑥ 考核方式及占比</h2><div class='card'><div class='def'>" + richText(G.formula || "") + "</div><table><tr><th>成绩项</th><th>占比</th><th>说明</th></tr>";
+    html += "<h2>考核方式与考试要求</h2><div class='card'><div class='def'>" + richText(G.formula || "") + "</div><table><tr><th>成绩项</th><th>占比</th><th>说明</th></tr>";
     (G.parts || []).forEach(function (p) { html += "<tr><td>" + esc(p.label) + "</td><td>" + esc(p.weight) + "</td><td>" + esc(p.note) + "</td></tr>"; });
-    html += "</table><div class='src-note'>" + esc(G.note || "") + "</div></div>";
-
-    // 毕业要求支撑
-    html += "<h2>⑦ 课程目标与毕业要求支撑关系</h2><div class='card'>";
-    html += "<ul>" + (S.graduation || []).map(function (g) { return "<li><b>" + esc(g.indicator) + "</b>：" + esc(g.detail) + "</li>"; }).join("") + "</ul>";
-    html += "<table><tr><th>课程目标</th><th>指标点 1.3</th><th>指标点 4.2</th><th>指标点 9.1</th></tr>";
-    (S.supportTable || []).forEach(function (r) { html += "<tr><td>" + esc(r.objective) + "</td><td>" + r.i13 + "</td><td>" + r.i42 + "</td><td>" + r.i91 + "</td></tr>"; });
-    html += "</table></div>";
+    html += "</table><div class='src-note'>" + esc(G.note || "") + "</div>";
+    html += '<div class="block-label">题型口径</div><ul>';
+    html += "<li>大纲未逐项列出正式考试题型；下列题型来自课堂串讲纪要，仅作复习参考：" + esc((KB_META.exam.questionTypes || []).join("、")) + "。</li>";
+    html += "<li>本站题库的八种题型（名词解释、填空、选择、判断、简答、计算、原理分析、综合应用）为网站练习题型，不等同于正式考试规定题型。</li>";
+    html += "<li>期末考试的具体形式与允许携带的材料，以课程老师当次通知为准。</li></ul></div>";
 
     content.innerHTML = html;
     content.querySelectorAll("[data-kbjump]").forEach(function (b) { b.onclick = function () { openKbChapter(b.dataset.kbjump); }; });

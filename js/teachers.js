@@ -25,7 +25,7 @@ window.KB_TEACHERS = [
   {"id":"t-n7","category":"强调重点","chapter":"ch5","confidence":"归纳","ts":"30:33","source":"智能纪要·章节归纳",
    "text":"CCD 性能参数：转移效率、响应不均匀度、暗电流、光谱响应、动态范围、线性度、分辨率、灵敏度等。"},
   {"id":"t-n8","category":"对比辨析","chapter":"ch5","confidence":"归纳","ts":"40:08","source":"智能纪要·章节归纳",
-   "text":"CCD 成本与功耗较高，CMOS 功耗更低，二者各有优缺点（课件口径）。"},
+   "text":"CCD 成本与功耗较高、CMOS 功耗更低，二者各有优缺点（据录音纪要 AI 归纳，课件表格未在文字中展开）。"},
   {"id":"t-n9","category":"强调重点","chapter":"ch2","confidence":"归纳","ts":"00:00","source":"智能纪要·章节归纳",
    "text":"光在电光、声光、磁光晶体中传播分别对应电光、声光、旋光效应；光纤传输是应用支撑重点。"},
   {"id":"t-n10","category":"强调重点","chapter":"ch3","confidence":"归纳","ts":"01:04","source":"智能纪要·章节归纳",
