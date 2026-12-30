@@ -247,7 +247,8 @@
       html += "<h2>" + esc(c) + "</h2>";
       items.forEach(function (t) {
         var conf = t.confidence === "direct" ? '<span class="badge master">明确·原话</span>' : '<span class="badge warn">归纳</span>';
-        html += '<div class="point"><div class="point-head"><div class="point-title">' + esc(t.text || "") + "</div>" + conf + "</div><div class='src'>" + esc(chapterOf(t.chapter)) + (t.ts ? " · " + esc(t.ts) : "") + (t.source ? " · " + esc(t.source) : "") + "</div></div>";
+        var linkLine = (t.links && t.links.length) ? "<div class='src'>关联：" + esc(t.links.join("；")) + "</div>" : "";
+        html += '<div class="point"><div class="point-head"><div class="point-title">' + esc(t.text || "") + "</div>" + conf + "</div><div class='src'>" + esc(chapterOf(t.chapter)) + (t.ts ? " · " + esc(t.ts) : "") + (t.source ? " · " + esc(t.source) : "") + "</div>" + linkLine + "</div>";
       });
     });
     content.innerHTML = html;
@@ -311,7 +312,7 @@
   function renderQuiz() {
     var typeOpts = ["all"].concat(QUIZ_TYPES).map(function (t) { return '<option value="' + t + '">' + (t === "all" ? "全部题型" : t) + "</option>"; }).join("");
     var chapOpts = ["all"].concat(CHAPTERS.map(function (c) { return c.id; })).map(function (id) { var c = CHAPTERS.find(function (x) { return x.id === id; }); return '<option value="' + id + '">' + (id === "all" ? "全部章节" : "第" + c.no + "章 " + c.title) + "</option>"; }).join("");
-    content.innerHTML = '<h1>题目专区</h1><div class="src">除标注外均为生成练习，答案为参考答案、非老师标准答案；计算题附完整过程。可收藏题目、标记掌握，答错自动记入错题本。</div>' +
+    content.innerHTML = '<h1>题目专区</h1><div class="src">除标注外均为生成练习，答案为参考答案、非老师标准答案；计算题附完整过程。可收藏题目、标记掌握；错题可在「我的复习」中手动记录。</div>' +
       '<div class="toolbar"><select id="qType">' + typeOpts + "</select><select id='qChap'>" + chapOpts + '</select><input id="qKw" placeholder="关键词搜索题干/知识点…"></div><div id="qStat" class="meta-mini" style="margin-bottom:10px;"></div><div id="qList"></div>';
     var box = document.getElementById("qList"), stat = document.getElementById("qStat");
     function draw() {
