@@ -12,18 +12,38 @@
   var TB_NAV = window.KB_TB_NAV || {};
   var QUIZ = window.KB_QUIZ || [];
   var EXPERIMENTS = window.KB_EXPERIMENTS || [];
+  var SYLLABUS = window.KB_SYLLABUS || {};
+  var ENRICH = window.KB_ENRICH || {};
 
   var POINTS = [];
   CHAPTERS.forEach(function (ch) {
     (ch.sections || []).forEach(function (sec) {
       (sec.points || []).forEach(function (p) {
-        POINTS.push(Object.assign({}, p, { chapterId: ch.id, chapterNo: ch.no, chapterTitle: ch.title, sectionId: sec.id, sectionTitle: sec.title }));
+        var merged = Object.assign({}, p, ENRICH[p.id] || {});
+        POINTS.push(Object.assign({}, merged, { chapterId: ch.id, chapterNo: ch.no, chapterTitle: ch.title, sectionId: sec.id, sectionTitle: sec.title }));
       });
     });
   });
   function pointById(id) { return POINTS.find(function (p) { return p.id === id; }); }
   function quizById(id) { return QUIZ.find(function (q) { return q.id === id; }); }
   function chapterOf(cid) { var c = CHAPTERS.find(function (x) { return x.id === cid; }); return c ? c.title : "其他"; }
+  function expById(id) { return EXPERIMENTS.find(function (e) { return e.id === id; }); }
+
+  // 知识点 → 相关练习题：优先显式 qrefs，否则按同章 + 题干/知识点关键词匹配
+  function quizzesForPoint(p) {
+    var out = [];
+    (p.qrefs || []).forEach(function (id) { var q = quizById(id); if (q && out.indexOf(q) < 0) out.push(q); });
+    var hay = p.title + " " + (p.definition || "") + " " + (p.bullets || []).join(" ");
+    QUIZ.forEach(function (q) {
+      if (out.indexOf(q) >= 0) return;
+      if (q.chapter !== p.chapterId) return;
+      if (q.topic && hay.indexOf(q.topic) >= 0) out.push(q);
+    });
+    return out.slice(0, 6);
+  }
+  var pendingOpenQuiz = null;
+  function openQuiz(id) { pendingOpenQuiz = id; nav("quiz"); }
+  function openExp(id) { var e = expById(id); if (!e) return; nav("experiments"); setTimeout(function () { var n = document.getElementById("exp-" + id); if (n) { n.scrollIntoView({ behavior: "smooth", block: "center" }); n.style.outline = "2px solid var(--accent)"; setTimeout(function () { n.style.outline = ""; }, 1600); } }, 30); }
 
   // ---------- 本地持久化 ----------
   var LS_KEY = "pe_review_v1";
@@ -150,7 +170,16 @@
     var fav = state.favs.includes(p.id), mas = state.mastered.includes(p.id);
     var h = '<div class="point" id="pt-' + p.id + '"><div class="point-head"><div><span class="point-title">' + highlight(p.title, kw) + "</span> <span class='badge'>" + esc(p.level || "") + "</span></div><div class='src'>" + esc(p.chapterTitle) + " · " + esc(p.sectionTitle) + "</div></div><div class='point-body'>";
     if (p.definition) h += '<div class="def"><span class="sub-label">基本概念：</span>' + richText(p.definition) + "</div>";
+    if (p.principle) h += '<div class="def"><span class="sub-label">物理机制：</span>' + richText(p.principle) + "</div>";
     if (p.bullets && p.bullets.length) h += '<div class="block-label">核心原理</div><ul>' + p.bullets.map(function (b) { return "<li>" + richText(b) + "</li>"; }).join("") + "</ul>";
+    if (p.process && p.process.length) h += '<div class="block-label">工作 / 推导过程</div><ol>' + p.process.map(function (b) { return "<li>" + richText(b) + "</li>"; }).join("") + "</ol>";
+    if (p.features && p.features.length) h += '<div class="block-label">特点与对比</div><ul>' + p.features.map(function (b) { return "<li>" + richText(b) + "</li>"; }).join("") + "</ul>";
+    if (p.examFocus && p.examFocus.length) h += '<div class="block-label">考试重点</div><ul>' + p.examFocus.map(function (b) { return "<li>" + richText(b) + "</li>"; }).join("") + "</ul>";
+    if (p.example) h += '<div class="example-card"><div class="block-label">典型例题：' + esc(String(p.example.title).replace(/^典型例题[:：]/, "")) + '</div><ol>' + (p.example.steps || []).map(function (s) { return "<li>" + richText(s) + "</li>"; }).join("") + "</ol></div>";
+    var relQ = quizzesForPoint(p);
+    if (relQ.length) h += '<div class="block-label">相关练习题（' + relQ.length + '）</div><div class="rel-chips">' + relQ.map(function (q) { return '<button class="rel-chip" data-qref="' + esc(q.id) + '">' + esc(q.topic || q.id) + " · " + esc(q.type) + "</button>"; }).join("") + "</div>";
+    var relF = (p.formulaRefs || []).map(function (fid) { return FORMULAS.find(function (f) { return f.id === fid; }); }).filter(Boolean);
+    if (relF.length) h += '<div class="block-label">关联公式</div><div class="rel-chips">' + relF.map(function (f) { return '<button class="rel-chip" data-fref="' + esc(f.id) + '">' + esc(f.name) + "</button>"; }).join("") + "</div>";
     if (p.relations && p.relations.length) h += "<div class='src'>关联：" + p.relations.map(esc).join("；") + "</div>";
     if (p.pitfalls && p.pitfalls.length) h += '<div class="pitfall">⚠️ 易错：' + p.pitfalls.map(richText).join("；") + "</div>";
     h += fmtSources(p.sources);
@@ -202,6 +231,8 @@
         render();
       };
     });
+    scope.querySelectorAll("[data-qref]").forEach(function (b) { b.onclick = function () { openQuiz(b.dataset.qref); }; });
+    scope.querySelectorAll("[data-fref]").forEach(function (b) { b.onclick = function () { var f = FORMULAS.find(function (x) { return x.id === b.dataset.fref; }); if (!f) return; nav("formulas"); setTimeout(function () { var n = document.getElementById("f-" + f.id); if (n) { n.scrollIntoView({ block: "center" }); n.style.outline = "2px solid var(--accent)"; setTimeout(function () { n.style.outline = ""; }, 1600); } }, 30); }; });
   }
 
   // ---------- 搜索 ----------
@@ -265,6 +296,108 @@
       });
     });
     content.innerHTML = html;
+  }
+
+  // ---------- 课程教学大纲 ----------
+  function openKbChapter(siteId) { kbChapter = siteId; nav("knowledge"); }
+  function renderSyllabus() {
+    var S = SYLLABUS || {};
+    if (!S.meta) { content.innerHTML = "<h1>课程教学大纲</h1><div class='empty'>大纲数据未加载。</div>"; return; }
+    var m = S.meta;
+    var html = "<h1>课程教学大纲</h1>";
+    html += '<div class="src">本栏目以《光电子技术》课程教学大纲 PDF（编号 ' + esc(m.code) + '，2026-11-05 制修订）为唯一主要依据；标注【大纲原文】的条目直接取自大纲，标注【网站归纳】的条目为本站据大纲目标层级整理的辅助说明，不代表大纲原文。大纲是课程教学要求的独立展示，不等同于知识库。</div>';
+
+    // 课程基本信息
+    html += '<h2>① 课程基本信息</h2><div class="card"><table>' +
+      "<tr><th>课程名称</th><td>" + esc(m.name) + "</td><th>课程编号</th><td>" + esc(m.code) + "</td></tr>" +
+      "<tr><th>开课单位</th><td>" + esc(m.unit) + "</td><th>授课对象</th><td>" + esc(m.students) + "</td></tr>" +
+      "<tr><th>课程性质</th><td>" + esc(m.nature) + "</td><th>学分</th><td>" + esc(m.credits) + "</td></tr>" +
+      "<tr><th>总学时</th><td>" + esc(m.hours) + "</td><th>先修课程</th><td>" + esc(m.prerequisite) + "</td></tr>" +
+      "<tr><th>制修订</th><td colspan='3'>" + esc(m.draft) + "</td></tr>" +
+      "</table>";
+    html += "<div class='block-label'>课程简介</div><p>" + richText(m.introZh) + "</p>";
+    html += "<div class='block-label'>推荐教材</div><ul>" + m.textbook.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    html += "<div class='block-label'>参考教材</div><ul>" + m.additional.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+
+    // 教学目标
+    html += "<h2>② 课程目标（OBE：知识 / 能力 / 素质）</h2><div class='grid'>";
+    (S.objectives || []).forEach(function (o) {
+      html += '<div class="card"><div class="badge master">' + esc(o.kind) + "</div><h3>" + esc(o.title) + "</h3><div>" + richText(o.text) + "</div></div>";
+    });
+    html += "</div>";
+
+    // 教学内容与章节安排
+    html += "<h2>③ 教学内容、章节安排与教学要求</h2>";
+    (S.chapters || []).forEach(function (c) {
+      var pts = POINTS.filter(function (p) { return p.chapterId === c.site; });
+      var qs = QUIZ.filter(function (q) { return q.chapter === c.site; });
+      var exps = EXPERIMENTS.filter(function (e) { return e.chapter === c.site; });
+      html += '<details class="chapter-card card" open><summary class="chapter-head"><span>大纲第 ' + c.no + " 章 · " + esc(c.title) + '</span><span class="badge">' + pts.length + " 知识点 · " + qs.length + " 题</span></summary>";
+      html += '<div class="src">编号对应：' + esc(c.textbookNote) + "</div>";
+      html += '<div class="block-label">教学内容（大纲原文）</div><ul>' + c.content.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      function objList(label, arr, cls) {
+        if (!arr || !arr.length) return "";
+        var lv = label.replace(/【|】/g, "");
+        return '<div class="block-label">' + label + "</div><ul>" + arr.map(function (x) {
+          var clean = x.replace(/^(掌握|理解|了解)/, "").trim();
+          return "<li><span class='badge " + cls + "'>" + lv + "</span> " + esc(clean) + "</li>";
+        }).join("") + "</ul>";
+      }
+      html += objList("【掌握】", c.master, "master");
+      html += objList("【理解】", c.comprehend, "warn");
+      html += objList("【了解】", c.know, "");
+      if (c.focus) html += '<div class="pitfall">' + richText(c.focus) + "</div>";
+      // 站点联动
+      html += '<div class="actions">';
+      html += '<button class="btn-ghost" data-kbjump="' + esc(c.site) + '">📚 跳转本站知识库：' + esc(c.title) + "</button>";
+      if (exps.length) html += '<span class="src" style="align-self:center;">关联实验：' + exps.map(function (e) { return '<button class="rel-chip" data-exp="' + esc(e.id) + '">' + esc(e.title) + "</button>"; }).join(" ") + "</span>";
+      html += "</div>";
+      html += "</details>";
+    });
+
+    // 课内实践
+    var P = S.practice || {};
+    html += "<h2>④ 实验教学安排</h2><div class='card'>";
+    html += "<div class='block-label'>应掌握的实验技术与基本技能</div><ul>" + (P.skills || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    html += "<div class='block-label'>开设实验项目</div><table><tr><th>序号</th><th>实验项目名称</th><th>类型</th><th>性质</th><th>学时</th><th>站点实验条目</th></tr>";
+    (P.projects || []).forEach(function (p) {
+      var exp = expById(p.mapExp);
+      html += "<tr><td>" + p.no + "</td><td>" + esc(p.name) + "</td><td>" + esc(p.type) + "</td><td>" + esc(p.nature) + "</td><td>" + p.hours + "</td><td>" + (exp ? '<button class="rel-chip" data-exp="' + esc(exp.id) + '">' + esc(exp.title) + "</button>" : "—") + "</td></tr>";
+    });
+    html += "</table>";
+    html += "<div class='src'>" + esc(P.equipment || "") + "</div>";
+    html += "<div class='block-label'>各实验教学内容与目标</div>";
+    (P.projects || []).forEach(function (p) {
+      html += '<details class="chapter-card"><summary>' + p.no + " · " + esc(p.name) + "</summary>";
+      html += "<div class='block-label'>教学内容</div><ul>" + p.content.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      html += "<div class='block-label'>学习目标</div><ul>" + p.objective.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+    });
+    html += "<div class='block-label'>实验考核内容</div><ul>" + (P.assessment || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    html += '<div class="src-note">' + esc(P.scoreNote || "") + "</div></div>";
+
+    // 教学进度
+    html += "<h2>⑤ 教学进度表</h2><div class='card'><table><tr><th>周次</th><th>学时</th><th>主要教学内容</th><th>实验实践</th><th>思政融入点</th></tr>";
+    (S.weekly || []).forEach(function (w) {
+      html += "<tr><td>" + w.week + "</td><td>" + w.hours + "</td><td>" + esc(w.content) + "</td><td>" + esc(w.practice || "") + "</td><td>" + esc(w.ideology || "") + "</td></tr>";
+    });
+    html += "</table><div class='src-note'>" + esc(S.weeklyNote || "") + "</div></div>";
+
+    // 考核方式
+    var G = S.grading || {};
+    html += "<h2>⑥ 考核方式及占比</h2><div class='card'><div class='def'>" + richText(G.formula || "") + "</div><table><tr><th>成绩项</th><th>占比</th><th>说明</th></tr>";
+    (G.parts || []).forEach(function (p) { html += "<tr><td>" + esc(p.label) + "</td><td>" + esc(p.weight) + "</td><td>" + esc(p.note) + "</td></tr>"; });
+    html += "</table><div class='src-note'>" + esc(G.note || "") + "</div></div>";
+
+    // 毕业要求支撑
+    html += "<h2>⑦ 课程目标与毕业要求支撑关系</h2><div class='card'>";
+    html += "<ul>" + (S.graduation || []).map(function (g) { return "<li><b>" + esc(g.indicator) + "</b>：" + esc(g.detail) + "</li>"; }).join("") + "</ul>";
+    html += "<table><tr><th>课程目标</th><th>指标点 1.3</th><th>指标点 4.2</th><th>指标点 9.1</th></tr>";
+    (S.supportTable || []).forEach(function (r) { html += "<tr><td>" + esc(r.objective) + "</td><td>" + r.i13 + "</td><td>" + r.i42 + "</td><td>" + r.i91 + "</td></tr>"; });
+    html += "</table></div>";
+
+    content.innerHTML = html;
+    content.querySelectorAll("[data-kbjump]").forEach(function (b) { b.onclick = function () { openKbChapter(b.dataset.kbjump); }; });
+    content.querySelectorAll("[data-exp]").forEach(function (b) { b.onclick = function () { openExp(b.dataset.exp); }; });
   }
 
   // ---------- 公式速查 ----------
@@ -361,6 +494,11 @@
         };
       });
       renderMath(box);
+      if (pendingOpenQuiz) {
+        var target = document.getElementById(pendingOpenQuiz);
+        if (target) { target.scrollIntoView({ behavior: "smooth", block: "center" }); target.style.outline = "2px solid var(--accent)"; setTimeout(function () { target.style.outline = ""; }, 1600); }
+        pendingOpenQuiz = null;
+      }
     }
     document.getElementById("qType").onchange = function () { qFilter.type = this.value; draw(); };
     document.getElementById("qChap").onchange = function () { qFilter.chap = this.value; draw(); };
@@ -405,7 +543,7 @@
       var thinking = (e.thinking || []).length ? "<div class='block-label'>思考题与参考答案</div><ul>" + e.thinking.map(function (t) {
         return "<li><b>问：</b>" + richText(t.q) + "<div class='def'>答：" + richText(t.a) + "</div></li>";
       }).join("") + "</ul>" : "";
-      html += '<details class="chapter-card card" open><summary class="chapter-head"><span>' + esc(e.code) + " · " + esc(e.title) + '</span><span class="badge">' + esc(chapterOf(e.chapter)) + "</span></summary>" +
+      html += '<details class="chapter-card card" open id="exp-' + esc(e.id) + '"><summary class="chapter-head"><span>' + esc(e.code) + " · " + esc(e.title) + '</span><span class="badge">' + esc(chapterOf(e.chapter)) + "</span></summary>" +
         '<div class="src">理论对应：' + esc(e.theory) + " ｜ 报告文件：" + esc(e.reportFile) + "</div>" +
         '<div class="block-label">实验目的</div><ul>' + (e.purpose || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
         '<div class="block-label">实验原理</div><ul>' + (e.principle || []).map(function (x) { return "<li>" + richText(x) + "</li>"; }).join("") + "</ul>" +
@@ -507,6 +645,7 @@
     switch (current) {
       case "home": renderHome(); break;
       case "knowledge": renderKnowledge(); break;
+      case "syllabus": renderSyllabus(); break;
       case "search": renderSearch(""); break;
       case "quiz": renderQuiz(); break;
       case "locator": renderLocator(); break;
@@ -527,6 +666,14 @@
   document.getElementById("themeToggle").onclick = toggleTheme;
   document.getElementById("themeToggleTop").onclick = toggleTheme;
   document.getElementById("menuBtn").onclick = function () { document.getElementById("sidebar").classList.toggle("open"); };
+  var sideBar = document.getElementById("sidebar");
+  function applyCollapse() {
+    sideBar.classList.toggle("collapsed", !!state.collapsed);
+    var b = document.getElementById("sideCollapse");
+    if (b) { b.innerHTML = state.collapsed ? "⇥ <span class='nav-label'>展开</span>" : "⇤ <span class='nav-label'>折叠</span>"; b.title = state.collapsed ? "展开侧边栏" : "折叠侧边栏"; }
+  }
+  document.getElementById("sideCollapse").onclick = function () { state.collapsed = !state.collapsed; save(); applyCollapse(); };
+  applyCollapse();
   var qk = document.getElementById("globalQuick");
   qk.onkeydown = function (e) { if (e.key === "Enter") doSearch(qk.value.trim()); };
   applyTheme(); render();
