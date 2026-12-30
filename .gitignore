@@ -6,6 +6,9 @@ Thumbs.db
 .DS_Store
 *.local.json
 
+# 本地备份（不公开入库）
+backup/
+
 # 课件/教材抽取的中间产物（站点运行不依赖，本地保留，不公开入库）
 data/
 
