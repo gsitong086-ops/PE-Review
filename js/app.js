@@ -52,6 +52,10 @@
   function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
   save();
 
+  // 公式渲染统计：checked=处理过的公式实例数，ok=成功渲染，failed=失败（含未加载/空内容/解析异常）
+  var MATH_STATS = { checked: 0, ok: 0, failed: 0, failures: [] };
+  window.PE_MATH_STATS = MATH_STATS;
+
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function stripAns(t) { return String(t == null ? "" : t).replace(/^参考答案[（(][^）)]*[)）]\s*：?/, "").replace(/^参考答案\s*：?/, ""); }
@@ -76,16 +80,53 @@
     return t;
   }
 
-  // KaTeX 渲染
+  // 公式上下文定位：向上取卡片祖先，返回所属知识点/题目/公式库 ID
+  function mathContext(el) {
+    var card = el.closest(".point, .q-card, figure, tr, .example-card");
+    if (!card) return "";
+    if (card.id) {
+      if (card.id.indexOf("pt-") === 0) return card.id.slice(3);
+      if (card.id.indexOf("f-") === 0) return "公式库:" + card.id.slice(2);
+      return card.id;
+    }
+    return "";
+  }
+  function recordMathFailure(reason, el, tex) {
+    var rec = { tex: tex, view: current, context: mathContext(el), reason: reason };
+    MATH_STATS.failures.push(rec);
+    console.warn("[PE-Review] 公式渲染失败：", rec);
+  }
+  // KaTeX 渲染：解析失败、KaTeX 未加载或内容为空均如实计入失败，不再静默标记成功
   function renderMath(scope) {
     var els = (scope || document).querySelectorAll(".math");
     Array.prototype.forEach.call(els, function (el) {
       if (el.dataset.mathDone === "1") return;
-      var tex = el.getAttribute("data-latex") || "";
-      if (window.katex && tex) {
-        try { katex.render(tex, el, { displayMode: el.classList.contains("math-display"), throwOnError: false, output: "html", trust: false }); el.dataset.mathDone = "1"; return; } catch (e) {}
+      if (el.querySelector(".katex")) { el.dataset.mathDone = "1"; MATH_STATS.checked++; MATH_STATS.ok++; return; } // 已渲染，避免重复处理
+      var tex = (el.getAttribute("data-latex") || "").trim();
+      MATH_STATS.checked++;
+      if (!tex) {
+        MATH_STATS.failed++;
+        recordMathFailure("空公式内容", el, tex);
+        el.dataset.mathDone = "1";
+        return;
       }
-      el.dataset.mathDone = "1";
+      if (!window.katex) {
+        MATH_STATS.failed++;
+        recordMathFailure("KaTeX 未加载", el, tex);
+        el.dataset.mathDone = "1";
+        return;
+      }
+      try {
+        katex.render(tex, el, { displayMode: el.classList.contains("math-display"), throwOnError: true, output: "html", trust: false });
+        if (el.querySelector(".katex-error")) throw new Error("KaTeX 渲染报错节点");
+        MATH_STATS.ok++;
+        el.dataset.mathDone = "1";
+      } catch (e) {
+        MATH_STATS.failed++;
+        recordMathFailure(String((e && e.message) || e), el, tex);
+        if (!el.textContent.trim()) el.textContent = tex; // 失败时保留原始公式文本作回退
+        el.dataset.mathDone = "1";
+      }
     });
   }
 
