@@ -130,8 +130,11 @@ details > summary { cursor:pointer; font-weight:600; padding:8px 0; }
 
 /* KaTeX 公式 */
 .math { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
-.math-display { display: block; text-align: center; margin: 10px 0; padding: 6px 4px; }
+.math-inline { overflow: visible; }
+.math-display { display: block; text-align: center; margin: 10px 0; padding: 6px 4px; overflow-x: auto; overflow-y: hidden; }
 .math .katex { font-size: 1.05em; }
+/* KaTeX 下标占位 spacer 的回退字形隐藏，保留其几何间距 */
+.katex .vlist-s { color: transparent; }
 
 /* 来源标签 */
 .src-tag { display:inline-block; border-radius:6px; padding:0 6px; font-size:11px; margin-right:4px; }
